@@ -5,6 +5,7 @@ const SENTIDO=['Está tudo dentro do esperado. Use à vontade.','Algo começou a
 const DIA_RUIM={t:'2026-12-22',usadoGB:23.6,ramGB:15.7,cheia:88,sessoes:13,lixoGB:34.8};
 const n1=n=>String(Math.round(n*10)/10).replace('.',','),gb=n=>n1(n)+' GB',mb=n=>n>=1000?gb(n/1024):n+' MB';
 const faixa=(v,a,b,c)=>v>=c?3:v>=b?2:v>=a?1:0,plural=(n,um,varios)=>n+' '+(n===1?um:varios);
+const lista=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' e '+l[l.length-1];
 const relogio=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),dataBonita=t=>(x=>x[0].toUpperCase()+x.slice(1))(new Date(t).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}).replace('-feira','')+', às '+relogio(t)),curta=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
 const FECHA=['Chrome','Edge','Teams','Spotify','WhatsApp','ChatGPT'];
 // memória: conta contra os 16 GB de verdade. Só a porcentagem do limite enganaria, porque a reserva no disco aumentou em 22/12
@@ -87,6 +88,6 @@ function avaliar(d,agora=Date.now(),E={}){
 // estado do notebook inteiro. Internet e bateria incomodam, mas não são motivo de faxina
 function geral(d,Z,agora=Date.now()){const peso=z=>/internet|bateria/.test(z.id)?Math.min(1,z.n):z.n,pior=[...Z].sort((a,b)=>peso(b)-peso(a))[0],n=peso(pior),m=d.memoria,w=d.windows,ult=w.quedas[0];
   const sinais=[[m.reservadoGB/m.totalGB>=1.25,'memória muito acima do tamanho dela'],[d.claude.sessoes>=7,'sessões demais do Claude'],[d.disco.lixoGB>=15,'muito arquivo temporário'],[w.diasLigado>10,'muitos dias sem reiniciar'],[ult&&agora-new Date(ult)<3*864e5,'queda recente'],[d.testes&&d.testes.n&&d.testes.minutos>20,'testes esquecidos abertos']].filter(x=>x[0]).map(x=>x[1]);
-  const faxina=nivelMemoria(m)===3||sinais.length>=3,k=Z.filter(z=>peso(z)===n).length,N=faxina?3:n,art={memoria:'A memória',processador:'O processador',claude:'O Claude',disco:'O disco',windows:'O Windows',calor:'O calor',protecao:'A proteção'}[pior.id];
-  return {n:N,faxina,sinais,titulo:faxina?'Hora da faxina':N===3?art+' está em estado péssimo':N===2?(k>1?k+' partes estão ruins':art+' está ruim'):N===1?'Tudo bem, de olho em '+Z.filter(z=>z.n>0).length:'Tudo normal'}}
+  const faxina=nivelMemoria(m)===3||sinais.length>=3,N=faxina?3:n,quem=N?Z.filter(z=>N===1?z.n>0:peso(z)>=2).sort((a,b)=>b.n-a.n).map(z=>z.nome):[];
+  return {n:N,faxina,sinais,titulo:faxina?'Hora da faxina':['Tudo normal','Atenção','Ruim','Péssimo'][N],quem:lista(quem)}}
 if(typeof module!=='undefined')module.exports={avaliar,geral,nivelMemoria,NIVEL,SENTIDO,DIA_RUIM};
