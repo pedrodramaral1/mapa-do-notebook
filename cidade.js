@@ -56,6 +56,8 @@ function pintar(){
 }
 const ponto=(u,t)=>{let tot=0;const s=u.slice(1).map((p,i)=>{const d=Math.hypot(p[0]-u[i][0],p[1]-u[i][1]);tot+=d;return d});let k=t*tot;for(let i=0;i<s.length;i++){if(k<=s[i]||i===s.length-1){const f=k/s[i];return [u[i][0]+(u[i+1][0]-u[i][0])*f,u[i][1]+(u[i+1][1]-u[i][1])*f]}k-=s[i]}};
 
+// barra larga ou encolhida: vale a escolha dele; sem escolha, larga só em tela grande
+{let c;try{c=localStorage.getItem('mapa.barra')}catch{}document.documentElement.classList.toggle('larga',c?c==='larga':innerWidth>=1200)}
 function mirar(){
   const lado=innerWidth>=900,topo=lado?76:Math.max(62,document.querySelector('header').offsetHeight),ab=document.body.classList.contains('perto'),pw=lado&&ab?vw-400:vw,ph=!lado&&ab&&sel?vh-Math.min(vh*.66,$('ficha').offsetHeight):vh;
   const k0=Math.min((pw-(lado?40:0))/L.W,(vh-chaoH-topo-(lado?14:8))/L.H);
