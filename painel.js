@@ -33,7 +33,7 @@ function marca(){for(const [k,m] of [['bmap',''],['best','geral'],['bcon','conse
 function usar(d){const nova=!D;D=d;Z=avaliar(d,passado>=0?+new Date(d.quando):Date.now(),E||{});const G=geral(d,Z,passado>=0?+new Date(d.quando):Date.now());topo(passado>=0?diaHora(d.quando):G.titulo,passado>=0?(d.caiu?'Aqui ele caiu':G.titulo+(G.quem?': '+G.quem:'')):G.quem,COR[d.caiu?3:G.n]);
   for(const z of Z){let b=botoes[z.id];if(!b){b=botoes[z.id]=el('button','b');b.append(el('b'),el('span'));b.onclick=()=>abrir(sel===z.id?null:z.id);$('mapa').append(b)}b.firstChild.textContent=z.nome;b.lastChild.textContent=z.num;b.style.setProperty('--c',COR[z.n]);b.setAttribute('aria-label',z.nome+': '+NIVEL[z.n]+'. '+z.frase)}
   const n=todas().length;$('ncon').hidden=!n;$('ncon').textContent=n;$('bcel').hidden=!LOCAL;
-  if(nova){medida();cam={...alvo}}else pintar();if(sel&&!$('ficha').querySelector('.conf,.res,:disabled'))abrir(sel,1);hora();quadro(performance.now())}
+  if(nova){medida();cam={...alvo}}else{pintar();mirar()}if(sel&&!$('ficha').querySelector('.conf,.res,:disabled'))abrir(sel,1);hora();quadro(performance.now())}
 
 // ---------- fichas
 const F=()=>$('ficha');
