@@ -1,78 +1,92 @@
-// O que é bom, o que é risco e o que dizer. Nível: 0 tá bem, 1 de olho, 2 cuidado, 3 urgente.
-const NIVEL=['Tá bem','De olho','Cuidado','Urgente'];
-const gb=n=>String(Math.round(n*10)/10).replace('.',',')+' GB', mb=n=>n>=1000?gb(n/1024):n+' MB';
-const faixa=(v,a,b,c)=>v>=c?3:v>=b?2:v>=a?1:0;
-const relogio=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+// O que é normal, o que é ruim e o que dizer. A página e o vigia usam este mesmo arquivo.
+// Níveis: 0 normal, 1 atenção, 2 ruim, 3 péssimo. O péssimo foi calibrado em 22/12/2026, o dia da primeira faxina.
+const NIVEL=['Normal','Atenção','Ruim','Péssimo'];
+const SENTIDO=['Está tudo dentro do esperado. Use à vontade.','Algo começou a pesar. Dá para usar; cuide quando puder.','Já atrapalha o uso. Vale mexer ainda hoje.','Igual ou pior que 22 de dezembro, quando paramos tudo para a faxina. Pare e cuide agora.'];
+const DIA_RUIM={t:'2026-12-22',usadoGB:23.6,ramGB:15.7,cheia:88,sessoes:13,lixoGB:34.8};
+const n1=n=>String(Math.round(n*10)/10).replace('.',','),gb=n=>n1(n)+' GB',mb=n=>n>=1000?gb(n/1024):n+' MB';
+const faixa=(v,a,b,c)=>v>=c?3:v>=b?2:v>=a?1:0,plural=(n,um,varios)=>n+' '+(n===1?um:varios);
+const relogio=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),dataBonita=t=>(x=>x[0].toUpperCase()+x.slice(1))(new Date(t).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}).replace('-feira','')+', às '+relogio(t)),curta=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
 const FECHA=['Chrome','Edge','Teams','Spotify','WhatsApp','ChatGPT'];
+// memória: conta contra os 16 GB de verdade. Só a porcentagem do limite enganaria, porque a reserva no disco aumentou em 22/12
+const nivelMemoria=m=>Math.max(faixa(m.reservadoGB/m.totalGB,1,1.25,1.45),faixa(100*m.reservadoGB/m.limiteGB,75,85,93),m.livreGB<.6?3:m.livreGB<1.1?2:0);
+const sozinhos=d=>(d.inicio||[]).filter(k=>k.ligado&&!/^GoogleUpdater/.test(k.id));
 // forte: pede um segundo toque e mostra antes o que vai acontecer. pc: só dá para fazer no computador.
 function avaliar(d,agora=Date.now(),E={}){
-  const m=d.memoria,s=d.disco,b=d.bateria,w=d.windows,c=d.claude,p=d.processador;
-  const cheia=Math.round(100*m.reservadoGB/m.limiteGB),livre=Math.round(100*s.livreGB/s.totalGB),top=m.apps[0],seg=m.apps[1];
-  const dias=w.quedas.length?Math.max(0,Math.floor((agora-new Date(w.quedas[0]))/864e5)):null;
-  const quando=dias===0?'hoje':dias===1?'ontem':'há '+dias+' dias';
-  const nm=Math.max(d.testes&&d.testes.n&&d.testes.minutos>20?1:0,faixa(cheia,75,85,93),m.livreGB<.7?3:m.livreGB<1.3?2:0);
-  const nc=faixa(p.uso,75,92,101),ns=faixa(c.sessoes,4,7,13);
-  const nd=Math.max(s.saude!=='Healthy'?3:0,livre<5?3:livre<12?2:livre<20?1:0,s.graus?faixa(s.graus,60,70,80):0,s.lixoGB>=15?1:0);
+  const m=d.memoria,s=d.disco,b=d.bateria,w=d.windows,c=d.claude,p=d.processador,i=d.internet||{},x=d.protecao||{antivirus:true,vacinaDias:0,varreduraDias:0,restauracao:true},te=d.testes||{n:0,minutos:0},cx=E.caixa;
+  const livre=Math.round(100*s.livreGB/s.totalGB),ult=w.quedas[0],dias=ult?Math.max(0,(agora-new Date(ult))/864e5):null,lim=p.limite??100,g=s.graus||0,esq=te.n>0&&te.minutos>20,abre=sozinhos(d);
+  const nm=Math.max(esq?1:0,nivelMemoria(m)),nc=faixa(p.uso,75,92,101),ns=faixa(c.sessoes,4,7,13);
+  const nd=Math.max(s.saude!=='Healthy'?3:0,livre<5?3:livre<12?2:livre<20?1:0,s.lixoGB>=15?1:0);
   const nb=Math.max(b.saude?(b.saude<50?2:b.saude<80?1:0):0,!b.tomada&&b.carga<10?3:!b.tomada&&b.carga<20?2:0);
-  const nw=Math.max(w.quedas.length>=3?3:dias!==null&&dias<7?2:dias!==null?1:0,w.reparando&&!b.tomada?2:w.reparando||w.esperaReiniciar||w.diasLigado>10||(d.inicio||[]).some(k=>k.ligado&&!/^GoogleUpdater/.test(k.id))?1:0);
-  const g=d.disco.graus||0,lim=p.limite??100,ncal=Math.max(faixa(g,60,70,80),lim<70?2:lim<90?1:0);
-  const i=d.internet||{},ni=i.sinal==null&&i.ms==null?1:i.ms==null?3:Math.max(faixa(i.ms,90,220,1e9),i.sinal==null?0:i.sinal<30?2:i.sinal<55?1:0);
-  const x=d.protecao||{antivirus:true,vacinaDias:0,varreduraDias:0,restauracao:true},np=!x.antivirus?3:Math.max(x.vacinaDias>7?2:x.vacinaDias>3?1:0,x.varreduraDias>14?1:0,x.restauracao?0:1);
-  const te=d.testes||{n:0,minutos:0},esq=te.n>0&&te.minutos>20,sozinhos=(d.inicio||[]).filter(k=>k.ligado&&!/^GoogleUpdater/.test(k.id)),cx=E.caixa;
+  const nw=Math.max(w.quedas.length>=3?3:w.quedas.length===2||(dias!==null&&dias<3)?2:dias!==null&&dias<14?1:0,w.reparando&&!b.tomada?2:w.reparando||w.esperaReiniciar||w.diasLigado>10||abre.length?1:0);
+  const ncal=Math.max(faixa(g,60,70,80),lim<70?2:lim<90?1:0),ni=i.ms==null?3:Math.max(faixa(i.ms,90,220,1e9),i.sinal==null?0:i.sinal<30?2:i.sinal<55?1:0);
+  const np=!x.antivirus?3:Math.max(x.vacinaDias>7?2:x.vacinaDias>3?1:0,x.varreduraDias>14||!x.restauracao?1:0);
+  const ligado=w.diasLigado<1/12?'Há menos de 2 horas':w.diasLigado<1?'Há '+Math.round(w.diasLigado*24)+' horas':'Há '+plural(Math.floor(w.diasLigado),'dia','dias');
   const fecha=m.apps.filter(a=>FECHA.includes(a.nome)&&a.mb>=350).slice(0,2).map(a=>({id:'fechar:'+a.nome,rotulo:'Fechar o '+a.nome,detalhe:`Solta perto de ${mb(a.mb)}. ${a.nome==='Chrome'||a.nome==='Edge'?'Fecha todas as janelas; texto que você não enviou se perde.':'Se estiver em chamada ou escrevendo algo, termine antes.'}`,forte:1}));
-  const preta=!cx||cx.queda!==w.quedas[0]?'':cx.antes?` Logo antes de cair, às ${relogio(cx.antes.t)}, a memória estava em ${Math.round(100*cx.antes.m[0]/cx.antes.m[1])}% e o mais pesado era ${cx.antes.a.slice(0,3).map(a=>a[0]+' ('+mb(a[1])+')').join(', ')}.`:' Nessa queda ainda não existia a caixa-preta. A próxima fica gravada.';
+  const caixa=cx&&cx.queda===ult&&cx.antes?[['Logo antes da queda',`Às ${relogio(cx.antes.t)}, ${gb(cx.antes.m[0])} em uso. Abertos: ${cx.antes.a.slice(0,3).map(a=>a[0]+' ('+mb(a[1])+')').join(', ')}`]]:[];
   return [
-    {id:'memoria',nome:'Memória',num:cheia+'%',n:nm,
-      frase:nm>1?'Tua memória tá quase no limite. É aqui que o computador começa a travar.':nm?'Tá enchendo. Ainda dá, mas abrir muita coisa agora pesa.':'Tem espaço de sobra para abrir mais coisa.',
-      porque:`Quem mais ocupa: ${top.nome} (${mb(top.mb)}) e ${seg.nome} (${mb(seg.mb)}). ${m.livreGB<2?'Sobram só '+gb(m.livreGB)+' livres. ':''}Cada prédio aqui é um programa aberto.`,
-      faca:esq?'Ficou navegador de teste aberto sem ninguém usar. Feche ele primeiro.':nm?`Feche o que não estiver usando. O que mais alivia: ${top.nome}.`:'',
+    {id:'memoria',nome:'Memória',num:`${n1(m.reservadoGB)} de ${Math.round(m.totalGB)} GB`,n:nm,
+      frase:['Sobra espaço para abrir mais coisa.',m.reservadoGB>=m.totalGB?'A memória encheu e ele começou a usar o disco como apoio.':'A memória está enchendo.','A memória passou bastante do tamanho dela. É daí que vem a lentidão.','A memória chegou no ponto de 22 de dezembro. Ele pode travar ou cair.'][nm],
+      faca:esq?'Ficou navegador de teste aberto sem ninguém usar. Feche ele primeiro.':nm?`Feche o que não estiver usando. ${m.apps[0].nome} é o que mais alivia.`:'',
       acoes:[...(esq?[{id:'testes',rotulo:'Fechar testes esquecidos',detalhe:`${te.n===1?'Um aberto':te.n+' abertos'} há ${te.minutos} minutos. Só fecha navegador de teste sem janela.`,forte:1}]:[]),...fecha],
-      oque:'A memória é a mesa de trabalho. Tudo que está aberto fica em cima dela. Quando a mesa enche, ele guarda coisa na gaveta (o disco) e fica lento.'},
+      fatos:[['Em uso',`${gb(m.reservadoGB)}, para ${gb(m.totalGB)} de memória`],['Livre agora',gb(m.livreGB)],['Quem mais ocupa',m.apps.slice(0,3).map(a=>`${a.nome} (${mb(a.mb)})`).join(', ')]],
+      escala:['Até 16 GB em uso','De 16 a 20 GB','De 20 a 23 GB','Acima de 23 GB, como em 22/12'],
+      oque:'A memória é a mesa de trabalho: tudo que está aberto fica em cima dela. Quando enche, ele guarda coisa na gaveta, que é o disco, e fica lento. Cada prédio é um programa.'},
     {id:'processador',nome:'Processador',num:p.uso+'%',n:nc,
-      frase:nc>1?'Tá no talo agora.':nc?'Tá trabalhando pesado.':'Tá tranquilo.',
-      porque:'Esse número muda toda hora. Alto por um minuto é normal; alto o tempo todo é que cansa.',
+      frase:['Está trabalhando com folga.','Está trabalhando pesado neste momento.','Está no máximo neste momento.','Está no máximo neste momento.'][nc],
       faca:nc?'Espere uns minutos. Se não baixar, feche o programa mais pesado.':'',
       acoes:p.maximo===false?[{id:'potencia',rotulo:'Ligar potência máxima',detalhe:''}]:[],
-      oque:'É quem faz as contas. O trânsito das ruas mostra o quanto ele está ocupado. '},
-    {id:'claude',nome:'Claude',num:c.sessoes+(c.sessoes===1?' sessão':' sessões'),n:ns,
-      frase:ns>1?'Tem sessão demais aberta.':ns?'Já tem bastante sessão aberta.':'Quantidade boa de sessões.',
-      porque:`Com o aplicativo junto, ocupa ${mb(c.mb)}. Cada sessão parada segura perto de 400 MB.`,
+      fatos:[['Ocupado',p.uso+'%'],['Força disponível',lim>=100?'Toda':lim+'%, está sendo segurado'],['Potência na tomada',p.maximo===false?'Reduzida':'Máxima'],...(b.tomada?[]:[['Agora','Na bateria, ele fica mais lento de propósito']])],
+      escala:['Até 75%','De 75 a 92%','Acima de 92%','Ele sozinho não chega aqui'],
+      oque:'É quem faz as contas. O trânsito das ruas mostra o quanto ele trabalha. Ficar alto por um minuto é normal; alto o tempo todo é que cansa.'},
+    {id:'claude',nome:'Claude',num:plural(c.sessoes,'sessão','sessões'),n:ns,
+      frase:['Quantidade boa de sessões abertas.','Já tem bastante sessão aberta.','Tem sessão demais aberta.','Chegou no número de 22 de dezembro.'][ns],
       faca:ns?'Feche as que já terminou e fique com 2 ou 3.':'',
-      oque:'Cada conversa aberta é um programa ligado, mesmo quando ninguém está escrevendo nela.'},
+      fatos:[['Abertas agora',plural(c.sessoes,'sessão','sessões')],['Ocupam',mb(c.mb)+', contando o aplicativo']],
+      escala:['Até 3 sessões','De 4 a 6','De 7 a 12','13 ou mais, como em 22/12'],
+      oque:'Cada conversa aberta é um programa ligado, mesmo sem ninguém escrever. Parada, segura perto de 400 MB. Cada antena é uma sessão.'},
     {id:'disco',nome:'Disco',num:s.livreGB+' GB livres',n:nd,
-      frase:nd>1?'O disco precisa de atenção.':nd?'Dá para melhorar, sem pressa.':'Tem bastante espaço e tá saudável.',
-      porque:`${livre}% livre${s.graus?', a '+s.graus+' graus':''}. Tem ${gb(s.lixoGB)} de temporários velhos.`,
+      frase:s.saude!=='Healthy'?'O disco avisou que tem defeito. Copie teus arquivos hoje.':['Tem bastante espaço e está saudável.',livre<20?'O espaço está ficando curto.':'Juntou arquivo temporário demais.','O espaço está quase no fim.','O disco encheu. O Windows pode parar de funcionar direito.'][nd],
+      faca:s.saude!=='Healthy'?'Guarde uma cópia do que importa fora deste notebook.':livre<20?'Apague ou mova arquivos grandes.':s.lixoGB>=15?'Vale limpar os temporários. Libera espaço, mas não acelera.':'',
       acoes:s.lixoGB>=.3?[{id:'limpar',rotulo:'Limpar '+gb(s.lixoGB),detalhe:'Apaga de vez os arquivos temporários parados há mais de 3 dias. Não mexe nas tuas pastas nem na do Claude.',forte:1}]:[],
-      faca:s.lixoGB>=15?'Vale limpar os temporários. Libera espaço, mas não deixa mais rápido.':livre<20?'Abra espaço: apague ou mova arquivos grandes.':'',
-      oque:'É o armário: guarda tudo mesmo desligado. Só atrapalha a velocidade quando está quase cheio.'},
-    {id:'bateria',nome:'Bateria',num:b.carga+'%',n:nb,
-      frase:!b.tomada&&b.carga<20?'Liga na tomada.':nb>1?'Ela já tá bem gasta.':nb?'Funciona, mas já não é a de quando era nova.':'Tá inteira.',
-      porque:`${b.saude?'Cheia, ela guarda '+b.saude+'% do que guardava nova. ':''}Agora está ${b.tomada?'na tomada':'fora da tomada, e aí ele fica mais lento de propósito'}.`,
-      faca:!b.tomada?'Em trabalho pesado, use na tomada.':'',
-      oque:'O desgaste é normal e não volta. Calor e ficar sempre em 0% aceleram.'},
-    {id:'windows',nome:'Windows',num:dias===null?'Sem quedas':'Caiu '+quando,n:nw,
-      frase:w.reparando?(b.tomada?'Tá em reparo. Não reinicie agora.':'Tá em reparo e fora da tomada. Liga ele e não reinicie.'):dias!==null&&dias<7?'Ele caiu faz pouco tempo.':w.esperaReiniciar?'Tá esperando você reiniciar.':nw?'Tá bem, mas merece uma olhada.':'Firme, sem quedas no último mês.',
-      porque:`${w.quedas.length?w.quedas.length+(w.quedas.length===1?' queda':' quedas')+' em 30 dias. ':''}Ligado há ${Math.floor(w.diasLigado)===0?'menos de um dia':Math.floor(w.diasLigado)===1?'1 dia':Math.floor(w.diasLigado)+' dias'} sem reiniciar.${preta}`,
-      acoes:[...(!w.reparando&&(w.esperaReiniciar||w.diasLigado>10)?[{id:'reiniciar',rotulo:'Reiniciar',detalhe:'Fecha tudo e reinicia em 1 minuto. Salve o que estiver aberto.',forte:1},{id:'cancelar',rotulo:'Cancelar reinício',detalhe:''}]:[]),...sozinhos.map(k=>({id:'inicio:'+k.id,rotulo:'Parar '+k.id.replace(/_[0-9A-F]{8,}$/,''),detalhe:'Ele deixa de abrir sozinho quando o computador liga. Continua instalado.',forte:1}))],
-      faca:w.reparando?'Deixe na tomada até o reparo acabar.':sozinhos.length?'Tem programa abrindo sozinho com o Windows.':w.esperaReiniciar||w.diasLigado>10?'Salve tudo e use Reiniciar, não Desligar.':'',
+      fatos:[['Livre',`${s.livreGB} de ${s.totalGB} GB`],['Saúde',s.saude==='Healthy'?'Boa':'Com defeito'],['Temporários velhos',gb(s.lixoGB)]],
+      escala:['Mais de 20% livre','De 12 a 20% livre, ou 15 GB de temporários','De 5 a 12% livre','Menos de 5% livre, ou com defeito'],
+      oque:'É o armário: guarda tudo mesmo desligado. Só deixa lento quando está quase cheio. Galpão aceso é espaço ocupado.'},
+    {id:'bateria',nome:'Bateria',num:b.carga+'%'+(b.tomada?', na tomada':''),n:nb,
+      frase:!b.tomada&&b.carga<20?'Está acabando. Ligue na tomada.':nb>1?'Ela já está bem gasta.':nb?'Funciona bem, só dura menos do que quando era nova.':'Está inteira.',
+      faca:!b.tomada?'Em trabalho pesado, use na tomada: é lá que ele rende tudo.':'',
+      fatos:[['Carga',b.carga+'%, '+(b.tomada?'na tomada':'fora da tomada')],...(b.saude?[['Cheia, ela guarda',b.saude+'% do que guardava nova']]:[])],
+      escala:['Guarda mais de 80% da original','De 50 a 80%','Menos de 50%, ou carga abaixo de 20%','Carga abaixo de 10% fora da tomada'],
+      oque:'O desgaste é normal e não volta. Calor e chegar sempre a 0% aceleram. A parte riscada do desenho é o que ela já perdeu.'},
+    {id:'windows',nome:'Windows',num:w.reparando?'Em reparo':ult?'Queda '+curta(ult):'Sem quedas',n:nw,
+      frase:w.reparando?(b.tomada?'Está em reparo. Não reinicie agora.':'Está em reparo e fora da tomada. Ligue e não reinicie.'):w.quedas.length>=3?'Ele está caindo toda hora. Pode ser defeito em peça.':w.quedas.length===2?'Caiu duas vezes em um mês. Vale investigar.':dias!==null&&dias<3?'Ele desligou sozinho faz pouco tempo.':w.esperaReiniciar?'Tem atualização esperando você reiniciar.':abre.length?'Tem programa novo abrindo sozinho.':w.diasLigado>10?'Está ligado há tempo demais sem reiniciar.':dias!==null&&dias<14?'Está firme desde a última queda. Sigo de olho.':'Firme e estável.',
+      faca:w.reparando?'Deixe na tomada até o reparo acabar.':w.quedas.length>=2?'Me pergunte aqui o que estava aberto antes de cada queda.':abre.length?'Se você não precisa dele ao ligar, mande parar.':w.esperaReiniciar||w.diasLigado>10?'Salve tudo e use Reiniciar, não Desligar.':'',
+      acoes:[...(!w.reparando&&(w.esperaReiniciar||w.diasLigado>10)?[{id:'reiniciar',rotulo:'Reiniciar',detalhe:'Fecha tudo e reinicia em 1 minuto. Salve o que estiver aberto.',forte:1},{id:'cancelar',rotulo:'Cancelar reinício',detalhe:''}]:[]),...abre.map(k=>({id:'inicio:'+k.id,rotulo:'Parar '+k.id.replace(/_[0-9A-F]{8,}$/,''),detalhe:'Ele deixa de abrir sozinho quando o computador liga. Continua instalado.',forte:1}))],
+      fatos:[['Última queda',ult?dataBonita(ult):'Nenhuma nos últimos 30 dias'],...(w.quedas.length>1?[['Quedas em 30 dias',String(w.quedas.length)]]:[]),...caixa,['Ligado',ligado]],
+      escala:['Sem queda há 2 semanas','Uma queda nas últimas 2 semanas, ou algo pendente','Queda há menos de 3 dias, ou 2 no mês','3 quedas ou mais no mês'],
       oque:'É o sistema que manda em tudo. Queda é quando ele se perde e desliga para se proteger.'},
     {id:'calor',nome:'Calor',num:g?g+' graus':'Sem leitura',n:ncal,
-      frase:ncal>1?'Tá quente demais. Assim ele freia sozinho.':ncal?'Tá esquentando.':'Temperatura boa.',
-      porque:`${lim<90?`O calor ou a energia está segurando o processador em ${lim}% da força.`:'O processador não está sendo freado.'} ${g?'Os graus são do disco. ':''}A temperatura do processador este Dell não me conta.`,
-      faca:ncal?'Ponha numa mesa, com a saída de ar livre, e pare o trabalho pesado uns minutos.':'',
-      oque:'Calor é o que mais gasta um notebook. Cama e sofá tampam a entrada de ar embaixo.'},
-    {id:'internet',nome:'Internet',num:i.ms==null?'Sem resposta':i.ms<60?'Rápida':i.ms<150?'Normal':'Lenta',n:ni,
-      frase:ni>2?'Tá sem internet.':ni>1?'A internet está ruim agora.':ni?'Tá mais lenta que o normal.':'A internet está boa.',
-      porque:`${i.sinal==null?'Não achei Wi-Fi.':`O Wi-Fi chega com ${i.sinal}% de força.`} ${i.ms==null?'':`Uma resposta leva ${i.ms} milésimos de segundo.`}`,
-      faca:ni?(i.sinal!=null&&i.sinal<55?'Chegue mais perto do roteador.':'Se continuar, desligue e ligue o roteador.'):'',
+      frase:['A temperatura está boa.','Está esquentando.','Está quente a ponto de ele frear sozinho.','Está quente demais. Pare o trabalho pesado agora.'][ncal],
+      faca:ncal?'Ponha numa mesa, com a saída de ar livre, e dê uns minutos.':'',
+      fatos:[...(g?[['Disco',g+' graus']]:[]),['Processador',lim<90?`Segurado em ${lim}% da força`:'Sem freio por calor'],['Não consigo ler','A temperatura do processador, que este Dell não informa']],
+      escala:['Até 60 graus','De 60 a 70','De 70 a 80','Acima de 80 graus'],
+      oque:'Calor é o que mais gasta um notebook. Cama e sofá tampam a entrada de ar, que fica embaixo.'},
+    {id:'internet',nome:'Internet',num:i.ms==null?'Sem resposta':i.ms<90?'Rápida':i.ms<220?'Mais lenta':'Lenta',n:ni,
+      frase:['A internet está respondendo rápido.','Está mais lenta que o normal.','A internet está ruim. A lentidão pode ser dela, não do notebook.','O notebook está sem internet.'][ni],
+      faca:ni?(i.sinal!=null&&i.sinal<55?'Chegue mais perto do roteador.':'Se continuar, desligue o roteador, espere 30 segundos e ligue.'):'',
+      fatos:[['Força do Wi-Fi',i.sinal==null?'Não achei Wi-Fi':i.sinal+'%'],['Tempo de resposta',i.ms==null?'Nenhuma':i.ms+' milésimos de segundo']],
+      escala:['Responde em até 90 milésimos','De 90 a 220','Acima de 220, ou Wi-Fi fraco','Sem resposta'],
       oque:'Às vezes o computador parece lento e é só a internet. Aqui você separa uma coisa da outra.'},
-    {id:'protecao',nome:'Proteção',num:x.antivirus?(np?'Falta uma parte':'Completa'):'Desligada',n:np,
-      frase:!x.antivirus?'O antivírus está desligado.':!x.restauracao?'O antivírus está em dia, mas falta o caminho de volta.':np?'Faz tempo que ele não confere tudo.':'Tudo protegido.',
-      porque:`Antivírus ${x.antivirus?'ligado':'desligado'}, atualizado ${x.vacinaDias?'há '+x.vacinaDias+' dias':'hoje'}. Última varredura ${x.varreduraDias>900?'nunca feita':x.varreduraDias?'há '+x.varreduraDias+' dias':'hoje'}. Pontos de restauração ${x.restauracao?'ligados':'desligados'}.`,
-      faca:!x.antivirus?'Abra a Segurança do Windows e ligue agora.':!x.restauracao?'Ligue os pontos de restauração. No computador, o Windows vai pedir o teu sim.':np?'Rode uma varredura.':'',
+    {id:'protecao',nome:'Proteção',num:!x.antivirus?'Desligada':np?'Falta uma parte':'Completa',n:np,
+      frase:!x.antivirus?'O antivírus está desligado.':x.vacinaDias>3?'O antivírus está desatualizado.':!x.restauracao?'O antivírus está em dia, mas falta um caminho de volta.':np?'Faz tempo que o antivírus não confere tudo.':'Está tudo protegido.',
+      faca:!x.antivirus?'Abra a Segurança do Windows e ligue agora.':!x.restauracao?'Ligue os pontos de restauração no computador. O Windows vai pedir o teu sim.':np?'Rode uma varredura.':'',
       acoes:[...(!x.restauracao?[{id:'restauracao',rotulo:'Ligar restauração',detalhe:'O Windows passa a guardar pontos para voltar se algo der errado. Usa um pedaço do disco.',forte:1,pc:1}]:[]),...(x.varreduraDias>3?[{id:'varredura',rotulo:'Varrer agora',detalhe:''}]:[])],
+      fatos:[['Antivírus',x.antivirus?'Ligado, atualizado '+(x.vacinaDias?'há '+plural(x.vacinaDias,'dia','dias'):'hoje'):'Desligado'],['Última varredura',x.varreduraDias>900?'Nunca':x.varreduraDias?'Há '+plural(x.varreduraDias,'dia','dias'):'Hoje'],['Pontos de restauração',x.restauracao?'Ligados':'Desligados']],
+      escala:['Antivírus em dia e restauração ligada','Falta uma das partes','Antivírus parado há mais de uma semana','Antivírus desligado'],
       oque:'Ponto de restauração é uma foto do Windows. Se um programa ou driver estragar algo, dá para voltar a ela.'}];
 }
-function resumo(z){const o=[...z].sort((a,b)=>b.n-a.n)[0],k=z.filter(x=>x.n>1).length;
-  return o.n===0?{t:'Tudo em ordem',o:null}:{t:o.n===1?'Tudo bem, só fica de olho':k===1?o.nome+(o.n===3?' é urgente':' pede cuidado'):k+' partes pedem cuidado',o:o.id}}
-if(typeof module!=='undefined')module.exports={avaliar,resumo,NIVEL};
+// estado do notebook inteiro. Internet e bateria incomodam, mas não são motivo de faxina
+function geral(d,Z,agora=Date.now()){const peso=z=>/internet|bateria/.test(z.id)?Math.min(1,z.n):z.n,pior=[...Z].sort((a,b)=>peso(b)-peso(a))[0],n=peso(pior),m=d.memoria,w=d.windows,ult=w.quedas[0];
+  const sinais=[[m.reservadoGB/m.totalGB>=1.25,'memória muito acima do tamanho dela'],[d.claude.sessoes>=7,'sessões demais do Claude'],[d.disco.lixoGB>=15,'muito arquivo temporário'],[w.diasLigado>10,'muitos dias sem reiniciar'],[ult&&agora-new Date(ult)<3*864e5,'queda recente'],[d.testes&&d.testes.n&&d.testes.minutos>20,'testes esquecidos abertos']].filter(x=>x[0]).map(x=>x[1]);
+  const faxina=nivelMemoria(m)===3||sinais.length>=3,k=Z.filter(z=>peso(z)===n).length,N=faxina?3:n,art={memoria:'A memória',processador:'O processador',claude:'O Claude',disco:'O disco',windows:'O Windows',calor:'O calor',protecao:'A proteção'}[pior.id];
+  return {n:N,faxina,sinais,titulo:faxina?'Hora da faxina':N===3?art+' está em estado péssimo':N===2?(k>1?k+' partes estão ruins':art+' está ruim'):N===1?'Tudo bem, de olho em '+Z.filter(z=>z.n>0).length:'Tudo normal'}}
+if(typeof module!=='undefined')module.exports={avaliar,geral,nivelMemoria,NIVEL,SENTIDO,DIA_RUIM};

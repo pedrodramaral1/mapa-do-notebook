@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'unsafe-inline';font-src 'self';img-src 'self' data:;manifest-src 'self';connect-src https://api.github.com https://raw.githubusercontent.com;base-uri 'none';form-action 'none'">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'unsafe-inline';font-src 'self';img-src 'self' data:;manifest-src 'self';worker-src 'self';connect-src https://api.github.com https://raw.githubusercontent.com;base-uri 'none';form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mapa do notebook</title>
 <meta name="theme-color" content="#050a08">
@@ -31,11 +31,18 @@ h1{margin:0;font-weight:700;font-size:clamp(25px,6.8vw,44px);line-height:1.08;le
 aside{position:fixed;z-index:3;left:0;right:0;bottom:0;max-height:66vh;overflow:auto;overscroll-behavior:contain;background:#0b1510;border-top:4px solid var(--c);padding:16px 18px calc(env(safe-area-inset-bottom) + 20px);transform:translateY(102%);visibility:hidden;transition:transform .45s var(--sai),visibility 0s .45s;touch-action:pan-y}
 aside.on{transform:none;visibility:visible;transition:transform .45s var(--sai)}
 .topo{display:flex;align-items:flex-start}.topo div{flex:1;min-width:0}
-h2{margin:0;font-weight:700;font-size:30px;line-height:1.1}.nivel{color:var(--c);font-weight:650;font-size:18px}
-aside p{margin:12px 0 0;max-width:60ch}.frase{font-size:23px;line-height:1.3;font-weight:600}.faca{font-weight:600;color:var(--c)}.oque{color:var(--fraca)}
+h2{margin:0;font-weight:700;font-size:30px;line-height:1.1}.nivel{font-size:18px}
+aside p{margin:14px 0 0;max-width:60ch}.papo form{position:sticky;bottom:0;margin:16px -6px 0;padding:8px 6px;background:#0b1510}.frase{font-size:23px;line-height:1.3;font-weight:600}.faca{font-weight:600;color:var(--c)}.oque{color:var(--fraca)}
 .acoes{display:grid;gap:8px;margin-top:16px}.ac{display:block;width:100%;min-height:54px;padding:12px 16px;border-radius:8px;background:#1d3429;font-weight:650;font-size:19px;text-align:left}.ac:hover{background:#274536}.ac:active{background:#31573f}.ac:disabled{opacity:.6}
 .ac.vai{background:var(--tinta);color:#0a120e}.conf{background:#14251c;border-radius:8px;padding:14px 16px}.conf p{margin:0 0 12px}.conf div{display:grid;grid-template-columns:1fr 1fr;gap:8px}.conf .ac{text-align:center}
 .res{font-weight:600}.linha{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin-top:18px;font-size:17px;color:var(--fraca)}.linha b{font-weight:650;color:var(--tinta);font-variant-numeric:tabular-nums}
+#titulo{font:inherit;letter-spacing:inherit;line-height:inherit;text-align:left;min-height:44px}.gira svg{animation:g 1s linear infinite}@keyframes g{to{transform:rotate(360deg)}}
+.nivel{display:inline-block;margin-top:6px;padding:2px 12px 3px;border-radius:7px;background:var(--c);color:#0a120e;font-weight:700}
+  .ponto{display:block;width:100%;text-align:left;padding:10px 14px;margin-top:8px;border-left:7px solid var(--c);background:#14251c;border-radius:0 8px 8px 0;min-height:54px}.ponto+.ponto{margin-top:6px}.ponto:first-of-type{margin-top:16px}.ponto:hover{background:#1d3429}.ponto b{display:block;font-weight:700}.ponto span{font-size:17px;line-height:1.35;display:block}
+dl{margin:18px 0 0;display:grid;gap:12px}dt{font-size:17px;color:var(--fraca)}dd{margin:1px 0 0;font-weight:600;overflow-wrap:anywhere}
+.regua{list-style:none;margin:22px 0 0;padding:0}.regua li{display:flex;align-items:center;gap:10px;margin:0;padding:9px 12px;border-left:7px solid var(--c);color:var(--fraca);font-size:17px}.regua li div{flex:1}.regua b{display:block;font-weight:650;color:var(--tinta)}.regua .eu{background:#1d3429;color:var(--tinta)}.regua em{font-style:normal;font-weight:700;color:var(--c)}
+table{width:100%;margin-top:22px;border-collapse:collapse;font-size:17px}th,td{padding:8px 6px 8px 0;text-align:left;border-bottom:1px solid #2a4235}th{font-weight:500;color:var(--fraca)}td+td{font-weight:650;font-variant-numeric:tabular-nums}
+.falas{display:flex;flex-direction:column;gap:10px;margin-top:14px}.falas p{margin:0;padding:11px 15px;border-radius:12px;background:#1d3429;max-width:92%;user-select:text;-webkit-user-select:text;white-space:pre-line;overflow-wrap:anywhere}.falas .eu{align-self:flex-end;background:var(--tinta);color:#0a120e}.pensa{animation:p 1.2s ease-in-out infinite alternate}@keyframes p{from{opacity:.45}}
 form{display:flex;gap:8px;margin-top:16px}input[type=text],input[type=password]{flex:1;min-width:0;height:54px;padding:0 14px;border:2px solid #3d5649;border-radius:8px;background:#050a08;color:inherit;font:500 19px Funnel}input::placeholder{color:#a5b0a8}form .ac{width:auto}
 .cod{font-size:27px;font-weight:700;letter-spacing:.05em;user-select:all;-webkit-user-select:all}ol{margin:12px 0 0;padding-left:26px}li{margin:8px 0;padding-left:4px}a{color:var(--n0);word-break:break-word}
 #tempo{position:fixed;z-index:1;left:0;right:0;bottom:0;height:calc(74px + env(safe-area-inset-bottom));padding:0 18px calc(env(safe-area-inset-bottom) + 6px);transition:opacity .25s}.perto #tempo{opacity:0;pointer-events:none}
@@ -43,18 +50,20 @@ form{display:flex;gap:8px;margin-top:16px}input[type=text],input[type=password]{
 #tempo input::-webkit-slider-thumb{-webkit-appearance:none;width:5px;height:48px;border-radius:3px;background:var(--tinta);box-shadow:0 0 0 12px rgb(255 253 246/.14)}#tempo input::-moz-range-thumb{width:5px;height:48px;border:0;border-radius:3px;background:var(--tinta)}
 #tempo div{display:flex;justify-content:space-between;font-size:16px;color:var(--fraca)}
 @media(min-width:900px){aside{left:auto;top:0;width:430px;max-height:none;border-top:0;border-left:4px solid var(--c);padding:30px 28px;transform:translateX(102%)}h2{font-size:38px}.frase{font-size:26px}header{padding:24px 26px 0 34px}.b{padding:7px 12px 8px}.b b{font-size:20px}.b span{font-size:18px}#hora{font-size:19px}#tempo{padding-left:34px;padding-right:34px}#tempo input{left:34px;width:calc(100% - 68px)}}
-@media(prefers-reduced-motion:reduce){aside,.b,header{transition:none!important}}
+@media(prefers-reduced-motion:reduce){aside,.b,header{transition:none!important}.gira svg,.pensa{animation:none}}
 </style>
 </head>
 <body>
 <main id="mapa"><canvas id="cv" aria-hidden="true"></canvas></main>
-<header><div><h1 id="titulo"></h1><p id="hora"></p></div>
+<header><div><h1><button id="titulo"></button></h1><p id="hora"></p></div>
+  <button class="ic" id="brec" aria-label="Recarregar" hidden><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v4.500h-4.500"/></svg></button>
+  <button class="ic" id="bper" aria-label="Tirar dúvida" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-4.500 4v-4H4z"/><path d="M8.500 10.500h.01M12 10.500h.01M15.500 10.500h.01" stroke-width="2.600"/></svg></button>
   <button class="ic" id="bcel" aria-label="Ver no celular" hidden><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></button>
   <button class="ic" id="bcon" aria-label="Consertos" hidden><svg viewBox="0 0 24 24"><path d="M4 20l8.500-8.500M12 8a5 5 0 0 1 6.800-4.700l-3 3 .5 2.400 2.400.5 3-3A5 5 0 0 1 15 12.900"/></svg><i id="ncon"></i></button></header>
 <div id="tempo" hidden><canvas id="cvt" aria-hidden="true"></canvas><input type="range" id="fita" min="0" value="0" aria-label="Voltar no tempo"><div><span id="t0"></span><span>Agora</span></div></div>
 <aside id="ficha" aria-live="polite"></aside>
-<script src="regras.js?v=1797995910"></script>
-<script src="cidade.js?v=1797995910"></script>
-<script src="painel.js?v=1797995910"></script>
+<script src="regras.js?v=1797997069"></script>
+<script src="cidade.js?v=1797997069"></script>
+<script src="painel.js?v=1797997069"></script>
 </body>
 </html>

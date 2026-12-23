@@ -80,7 +80,7 @@ function quadro(ms){
     for(const p of window.__pred.slice().sort((a,b)=>b.mb-a.mb).slice(0,6).sort((a,b)=>b.x-a.x)){const tx=p.nome.replace('Atualização do','Atualiza').replace('Serviços do Windows','Serviços'),w=g.measureText(tx).width+10/cam.k,x=Math.max((6-cam.x)/cam.k,Math.min((lim-6-cam.x)/cam.k-w,p.x-w/2));let y=p.y-al-px*.5;while(ps.some(q=>x<q.x+q.w+4/cam.k&&q.x<x+w+4/cam.k&&y<q.y+al+3/cam.k&&q.y<y+al+3/cam.k))y-=al*.5;ps.push({x,y,w,tx,p})}
     window.__nomes=ps;g.strokeStyle='#f3efe4';g.lineWidth=1.2/cam.k;for(const q of ps){g.beginPath();g.moveTo(q.p.x,q.y+al);g.lineTo(q.p.x,q.p.y+2);g.stroke()}
     for(const q of ps){g.fillStyle='rgba(5,10,8,.92)';g.fillRect(q.x,q.y,q.w,al);g.fillStyle='#f3efe4';g.fillText(q.tx,q.x+5/cam.k,q.y+px*1.06)}}
-  for(const z of Z){const b=botoes[z.id],[x,y,w,h]=caixa(z.id),bw=b.offsetWidth,bh=b.offsetHeight;let X=z.id==='calor'&&L===ALTA&&!sel?cam.x+x*cam.k-6:cam.x+(x+w/2)*cam.k-bw/2,Y=cam.y+(y+h)*cam.k-bh*.55;X=Math.max(6,Math.min((sel?1e5:vw)-bw-6,X));b.style.transform=`translate(${X}px,${Y}px)`}
+  for(const z of Z){const b=botoes[z.id],[x,y,w,h]=caixa(z.id),bw=b.offsetWidth,bh=b.offsetHeight;let X=z.id==='calor'&&L===ALTA&&!sel?cam.x+x*cam.k-14:cam.x+(x+w/2)*cam.k-bw/2,Y=cam.y+(y+h)*cam.k-bh*.55;if(L===ALTA&&!sel){if(z.id==='windows')X=cam.x+(x+w)*cam.k-bw+12;if(z.id==='processador'){const e=Math.max(3,cam.x+L.b.calor[0]*cam.k-14)+botoes.calor.offsetWidth,q=L.b.windows,r=Math.min(vw-6,cam.x+(q[0]+q[2])*cam.k+12)-botoes.windows.offsetWidth;X=(e+r-bw)/2}}X=Math.max(3,Math.min((sel?1e5:vw)-bw-6,X));b.style.transform=`translate(${X}px,${Y}px)`}
 }
 let ult=0;function roda(ms){if(!document.hidden&&ms-ult>(ms-mexeu>45000?120:31)){ult=ms;quadro(ms)}requestAnimationFrame(roda)}
 
