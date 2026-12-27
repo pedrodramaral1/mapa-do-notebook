@@ -28,10 +28,11 @@ gta:{nome:'GTA V Legacy',curto:'GTA V',app:'271590',exe:'GTA5.exe',padrao:'meio'
  guia:[
  {t:'Se ainda travar',l:['Espere a Steam terminar qualquer download antes de abrir.','Passe para Mais liso e abra de novo pelo mapa.','Travou só ao entrar num bairro novo: é o jogo lendo o mapa. Melhora depois de alguns minutos.']},
  {t:'Ver os quadros por segundo',l:['Na Steam: Configurações, Em jogo, Monitor de desempenho.','Escolha um canto da tela. Confira andando de carro pela cidade.']}]},
-cs:{nome:'Counter-Strike 2',curto:'CS2',app:'730',exe:'cs2.exe',padrao:'liso',teto:3000,
+cs:{nome:'Counter-Strike 2',curto:'CS2',app:'730',exe:'cs2.exe',padrao:'liso',
  // o CS2 tem antitrapaça: o mapa não encosta no jogo aberto, só no Windows e nos arquivos de ajuste, com ele fechado
  intocavel:true,
- pc:{energia:{oque:'O processador e o vídeo dividem a mesma energia. Segura o processador em 3 GHz para sobrar para a imagem. Só vale na tomada.'},frente:{nome:'Trabalho de fundo espera',oque:'Os programas de fundo ficam no fim da fila. No CS2 eu não mexo no jogo aberto, por causa da antitrapaça.'},shift:{oque:'No Windows, apertar Shift 5 vezes abre um aviso e tira você da partida. No CS, é assim que se anda sem fazer barulho.'}},
+ // sem teto de energia: medido em 27/12, no CS2 quem falta é o processador; o vídeo fica em metade
+ pc:{energia:null,frente:{nome:'Trabalho de fundo espera',oque:'Os programas de fundo ficam no fim da fila. No CS2 eu não mexo no jogo aberto, por causa da antitrapaça.'},shift:{oque:'No Windows, apertar Shift 5 vezes abre um aviso e tira você da partida. No CS, é assim que se anda sem fazer barulho.'}},
  // "x" são as linhas do cs2_video.txt
  linha:k=>new RegExp(`("(?:setting\\.)?${k}"\\s+")[^"]*(")`),
  tam:{liso:{nome:'Mais liso',w:1280,h:720,fsr:2,msaa:0},meio:{nome:'Equilibrado',w:1280,h:720,fsr:0,msaa:0,nota:'mais nítido'},bonito:{nome:'Mais bonito',w:1600,h:900,fsr:0,msaa:2}},
@@ -47,13 +48,24 @@ cs:{nome:'Counter-Strike 2',curto:'CS2',app:'730',exe:'cs2.exe',padrao:'liso',te
  guia:[
  {t:'Antes da primeira partida',l:['Espere o download acabar por completo.','Jogue 10 minutos contra robôs. O CS2 prepara os efeitos nessa hora e trava mais; depois passa.','Não julgue os quadros na primeira partida de cada mapa.']},
  {t:'Ajustes dentro do jogo',l:['Vídeo: ligue Aumentar contraste do jogador.','Jogo: ligue a telemetria de quadros por segundo.','Mouse: desligue a aceleração. Comece com sensibilidade 1,2 e 800 DPI.']},
- {t:'Se ainda travar',l:['Prefira Mirage e Dust 2. Mapas abertos com água, como Ancient, pesam mais.','Mouse em 1000 Hz ou menos. Mais que isso ocupa o processador.','Quadros altos e boneco pulando é a internet, não o notebook. Use cabo ou o Wi-Fi de 5 GHz.']},
+ {t:'Se ainda travar',l:['Ponha o notebook numa mesa. Em cama, cobertor ou tapete ele puxa pouco ar e fica lento.','Ligado há dias? Reinicie antes de jogar.','Prefira Mirage e Dust 2. Mapas abertos com água, como Ancient, pesam mais.','Mouse em 1000 Hz ou menos. Mais que isso ocupa o processador.','Quadros altos e boneco pulando é a internet, não o notebook. Use cabo ou o Wi-Fi de 5 GHz.']},
  {t:'O que não adianta',l:['Comandos de abertura copiados, como -threads e -high.','Apagar o cache de efeitos: o jogo trava tudo de novo para refazer.','Programas que prometem mais FPS.']},
  {t:'Treino de 1 hora',l:['10 minutos de mata-mata, mirando na altura da cabeça.','Uma partida com um objetivo só. O primeiro: parar antes de atirar.','Reveja 3 mortes. Perdeu 2 partidas seguidas, pare.']}]}};
+// o que vai travar o jogo, dito antes de abrir. Em 27/12: 5,6 GB presos na tela do Windows, 5 dias sem reiniciar
+const antesDeJogar=d=>{const r=[],gb=(d.memoria.telaMB||0)/1024,dias=Math.floor(d.windows.diasLigado);
+ if(!d.bateria.tomada)r.push({t:'Ligue na tomada. Na bateria, o jogo perde força.'});
+ if(gb>=2)r.push({t:`O Windows está segurando ${gb.toFixed(1).replace('.',',')} GB de memória só para a tela. Reiniciar devolve.`,reiniciar:1});
+ else if(dias>=3)r.push({t:`O notebook está ligado há ${dias} dias. Reinicie para o jogo ter a memória inteira.`,reiniciar:1});
+ return r};
+// depois da partida: o que limitou, com o número
+const depoisDeJogar=u=>{if(!u)return [];const r=[];
+ if(u.mhz&&u.mhz<1500)r.push(`O processador caiu para ${(u.mhz/1000).toFixed(1).replace('.',',')} GHz. É sinal de calor: jogue com o notebook numa mesa, com o ar livre embaixo.`);
+ if(u.livre!=null&&u.livre<1.5)r.push(`A memória livre chegou a ${String(u.livre).replace('.',',')} GB. Reinicie antes e feche o Claude.`);
+ if(u.cpu>=85)r.push(`O processador ficou em ${u.cpu}% na média. Baixar mais a imagem não ajuda.`);return r};
 const jogoDe=e=>JOGOS[e.jogo];
-const ajustes=j=>[...PC.map(a=>({...a,...JOGOS[j].pc[a.id],g:'pc'})),...JOGOS[j].ajustes.map(a=>({...a,g:'jogo'}))];
+const ajustes=j=>[...PC.filter(a=>JOGOS[j].pc[a.id]!==null).map(a=>({...a,...JOGOS[j].pc[a.id],g:'pc'})),...JOGOS[j].ajustes.map(a=>({...a,g:'jogo'}))];
 // escolha vinda de fora só passa se estiver na lista; sem jogo dito, é o GTA V
 const limpaEsc=(e,j)=>{const jogo=j||(e&&Object.hasOwn(JOGOS,e.jogo)?e.jogo:'gta'),J=JOGOS[jogo];return {jogo,tam:e&&Object.hasOwn(J.tam,e.tam)?e.tam:J.padrao,fora:e&&Array.isArray(e.fora)?ajustes(jogo).map(a=>a.id).filter(i=>e.fora.includes(i)):[]}};
 // troca só as linhas que existem no arquivo; o resto fica como o jogo escreveu
 function grafico(txt,esc){const J=jogoDe(esc),t=J.tam[esc.tam];let n=0,falta=[];for(const a of J.ajustes)if(a.x&&!esc.fora.includes(a.id))for(const [k,v] of Object.entries(a.x(t))){const re=J.linha(k);if(re.test(txt)){txt=txt.replace(re,(m,p,q)=>p+v+q);n++}else falta.push(k)}return {xml:txt,n,falta}}
-if(typeof module!=='undefined')module.exports={JOGOS,jogoDe,ajustes,limpaEsc,grafico};
+if(typeof module!=='undefined')module.exports={JOGOS,antesDeJogar,depoisDeJogar,jogoDe,ajustes,limpaEsc,grafico};
