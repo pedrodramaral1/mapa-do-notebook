@@ -11,7 +11,7 @@ const FECHA=['Chrome','Edge','Teams','Spotify','WhatsApp','ChatGPT','Vincular ao
 // memória: conta contra os 16 GB de verdade. Só a porcentagem do limite enganaria, porque a reserva no disco aumentou em 22/12
 const nivelMemoria=m=>Math.max(faixa(m.reservadoGB/m.totalGB,1,1.25,1.45),faixa(100*m.reservadoGB/m.limiteGB,75,85,93),m.livreGB<.6?3:m.livreGB<1.1?2:0);
 const REINI='Fecha tudo e reinicia em 1 minuto. Salve o que estiver aberto.',cienteB=b=>String(Math.floor(b.saude/5));
-const sess=(par,c)=>{const v=par.some(k=>k.min>=120);return {id:v?'sessoes:2h':'sessoes',rotulo:'Encerrar sessões paradas',...(par.length?{peso:String(par.length)}:{}),detalhe:par.length?`Encerra ${v?'as paradas há mais de 2 horas':'as paradas há mais de 30 minutos'}. A conversa fica salva; servidor de teste aberto por ela fecha junto.`:'Nenhuma está parada há 30 minutos ainda. Se você já terminou uma, feche ela no Claude.',forte:1,auto:v&&c.sessoes>=4}};
+const sess=(par,c)=>{const v=par.some(k=>k.min>=120);return {id:'sessoes',rotulo:'Encerrar sessões paradas',...(par.length?{peso:String(par.length)}:{}),detalhe:par.length?`Encerra ${par.length===1?'a que está':`as ${par.length} que estão`} sem mensagem há mais de 10 minutos e deixa aberta a que está trabalhando. A conversa fica salva; servidor de teste aberto por ela fecha junto.`:'Todas tiveram mensagem nos últimos 10 minutos, então nenhuma vai ser encerrada agora.',forte:1,auto:v&&c.sessoes>=4}};
 const sozinhos=d=>(d.inicio||[]).filter(k=>k.ligado&&!/^GoogleUpdater/.test(k.id));
 // o que você nota em cada nível e o que fazer. Aparece ao tocar num nível, mesmo que nunca tenha acontecido
 const COMO={
@@ -26,7 +26,7 @@ const COMO={
   protecao:['Antivírus em dia e um caminho de volta pronto.','Protegido, mas falta uma parte. Um botão resolve.','Não conhece as ameaças da semana. Atualize.','Qualquer arquivo ruim entra. Ligue agora.']};
 // forte: pede um segundo toque e mostra antes o que vai acontecer. pc: só no computador. auto: entra no conserto automático.
 function avaliar(d,agora=Date.now(),E={}){
-  const inc=d.inchados||[],solo=E.ajustes?.sozinho!==false,Y=E.cientes||{},fd=d.fundo||[],par=(d.claude.paradas||[]).filter(k=>k.min>=30),quem=(d.processador.quem||[]);
+  const inc=d.inchados||[],solo=E.ajustes?.sozinho!==false,Y=E.cientes||{},fd=d.fundo||[],par=(d.claude.paradas||[]).filter(k=>k.min>=10),quem=(d.processador.quem||[]);
   const m=d.memoria,s=d.disco,b=d.bateria,w=d.windows,c=d.claude,p=d.processador,i=d.internet||{},x=d.protecao||{antivirus:true,vacinaDias:0,varreduraDias:0,restauracao:true},te=d.testes||{n:0,minutos:0},cx=E.caixa;
   const livre=Math.round(100*s.livreGB/s.totalGB),ult=w.quedas[0],dias=ult?Math.max(0,(agora-new Date(ult))/864e5):null,lim=p.limite??100,g=s.graus||0,esq=te.n>0&&te.minutos>20,abre=sozinhos(d);
   const nm=Math.max(esq||inc.length?1:0,nivelMemoria(m)),nc=faixa(p.uso,75,92,101),aperto=nivelMemoria(m)>0,ns0=faixa(c.sessoes,4,7,13),ns=aperto?ns0:ns0===3?2:ns0?1:0;
@@ -57,7 +57,7 @@ function avaliar(d,agora=Date.now(),E={}){
       frase:['Quantidade boa de sessões abertas.','Já tem bastante sessão aberta.','Tem sessão demais aberta.','Muita sessão aberta e a memória já apertou, como em 22 de dezembro.'][ns],
       faca:ns?'Feche as que já terminou e fique com 2 ou 3.':'',
       acoes:[...(ns||par.length?[sess(par,c)]:[]),solo?{id:'sozinho:nao',rotulo:'Parar de encerrar sozinho',detalhe:'',aj:1}:{id:'sozinho:sim',rotulo:'Encerrar paradas sozinho',detalhe:'',aj:1}],
-      fatos:[['Abertas agora',plural(c.sessoes,'sessão','sessões')],['Paradas há mais de 30 minutos',par.length?String(par.length):'Nenhuma'],['Ocupam',mb(c.mb)+', contando o aplicativo'],['Encerra sozinho',solo?'As paradas há mais de 2 horas':'Desligado']],
+      fatos:[['Abertas agora',plural(c.sessoes,'sessão','sessões')],['Paradas há mais de 10 minutos',par.length?String(par.length):'Nenhuma'],['Ocupam',mb(c.mb)+', contando o aplicativo'],['Encerra sozinho',solo?'As paradas há mais de 2 horas':'Desligado']],
       escala:['Até 3 sessões','De 4 a 12, com a memória folgada','13 ou mais; ou 7, com a memória apertada','13 ou mais, com a memória apertada, como em 22/12'],
       oque:'Cada conversa aberta é um programa ligado, mesmo sem ninguém escrever. Parada, segura perto de 400 MB. Cada antena é uma sessão.'},
     {id:'disco',nome:'Disco',num:s.livreGB+' GB livres',n:nd,
@@ -104,7 +104,7 @@ function avaliar(d,agora=Date.now(),E={}){
       oque:'Ponto de restauração é uma foto do Windows. Se um programa ou driver estragar algo, dá para voltar a ela.'}];
 }
 // conserto automático: só o que não fecha trabalho teu nem apaga arquivo teu. O resto fica em "falta você"
-const ORDEM=['testes','fundo','sessoes:2h','limpar','resfriar','segurar','economizar','brilho','vacina','varredura','potencia','restauracao','rede'];
+const ORDEM=['testes','fundo','sessoes','limpar','resfriar','segurar','economizar','brilho','vacina','varredura','potencia','restauracao','rede'];
 function plano(Z,noPC=true){const v=new Set();return Z.flatMap(z=>z.acoes||[]).filter(a=>a.auto&&(noPC||!a.pc)&&!v.has(a.id)&&v.add(a.id)).sort((a,b)=>ORDEM.indexOf(a.id)-ORDEM.indexOf(b.id)).map(a=>({id:a.id,rotulo:a.rotulo}))}
 // à mão mesmo quando está tudo normal
 const SEMPRE=[{id:'segurar',rotulo:'Segurar o trabalho de fundo',detalhe:''},{id:'rede',rotulo:'Reconectar o Wi-Fi',detalhe:'A internet cai por uns 10 segundos e volta. Chamada ou envio no meio pode falhar.',forte:1},{id:'area',rotulo:'Destravar a barra do Windows',detalhe:'Reinicia a barra e a área de trabalho. As pastas abertas fecham; os programas não.',forte:1},{id:'varredura',rotulo:'Varrer agora',detalhe:''},{id:'reparar',rotulo:'Reparar o Windows',detalhe:'Confere os arquivos do Windows e troca os estragados. Pode passar de meia hora e precisa da tomada. O Windows vai pedir o teu sim.',forte:1,pc:1},{id:'reiniciar',rotulo:'Reiniciar',detalhe:REINI,forte:1},{id:'cancelar',rotulo:'Cancelar reinício',detalhe:''}];
@@ -113,4 +113,4 @@ function geral(d,Z,agora=Date.now()){const peso=z=>/internet|bateria/.test(z.id)
   const sinais=[[m.reservadoGB/m.totalGB>=1.25,'memória muito acima do tamanho dela'],[Z.find(z=>z.id==='claude').n>1,'sessões demais do Claude'],[d.disco.lixoGB>=15,'muito arquivo temporário'],[w.diasLigado>10,'muitos dias sem reiniciar'],[ult&&agora-new Date(ult)<3*864e5,'queda recente'],[d.testes&&d.testes.n&&d.testes.minutos>20,'testes esquecidos abertos']].filter(x=>x[0]).map(x=>x[1]);
   const faxina=nivelMemoria(m)===3||sinais.length>=3,N=faxina?3:n,quem=N?Z.filter(z=>N===1?z.n>0:peso(z)>=2).sort((a,b)=>b.n-a.n).map(z=>z.nome):[];
   return {n:N,faxina,sinais,titulo:faxina?'Hora da faxina':['Tudo normal','Atenção','Ruim','Péssimo'][N],quem:lista(quem)}}
-if(typeof module!=='undefined')module.exports={COMO,plano,SEMPRE,cienteB,avaliar,geral,nivelMemoria,NIVEL,SENTIDO,DIA_RUIM};
+if(typeof module!=='undefined')module.exports={gb,mb,lista,plural,curta,dataBonita,sozinhos,COMO,plano,SEMPRE,cienteB,avaliar,geral,nivelMemoria,NIVEL,SENTIDO,DIA_RUIM};
