@@ -26,12 +26,12 @@ const COMO={
   protecao:['Antivírus em dia e um caminho de volta pronto.','Protegido, mas falta uma parte. Um botão resolve.','Não conhece as ameaças da semana. Atualize.','Qualquer arquivo ruim entra. Ligue agora.']};
 // forte: pede um segundo toque e mostra antes o que vai acontecer. pc: só no computador. auto: entra no conserto automático.
 function avaliar(d,agora=Date.now(),E={}){
-  const Y=E.cientes||{},fd=d.fundo||[],par=(d.claude.paradas||[]).filter(k=>k.min>=30),quem=(d.processador.quem||[]);
+  const inc=d.inchados||[],solo=E.ajustes?.sozinho!==false,Y=E.cientes||{},fd=d.fundo||[],par=(d.claude.paradas||[]).filter(k=>k.min>=30),quem=(d.processador.quem||[]);
   const m=d.memoria,s=d.disco,b=d.bateria,w=d.windows,c=d.claude,p=d.processador,i=d.internet||{},x=d.protecao||{antivirus:true,vacinaDias:0,varreduraDias:0,restauracao:true},te=d.testes||{n:0,minutos:0},cx=E.caixa;
   const livre=Math.round(100*s.livreGB/s.totalGB),ult=w.quedas[0],dias=ult?Math.max(0,(agora-new Date(ult))/864e5):null,lim=p.limite??100,g=s.graus||0,esq=te.n>0&&te.minutos>20,abre=sozinhos(d);
-  const nm=Math.max(esq?1:0,nivelMemoria(m)),nc=faixa(p.uso,75,92,101),ns=faixa(c.sessoes,4,7,13);
+  const nm=Math.max(esq||inc.length?1:0,nivelMemoria(m)),nc=faixa(p.uso,75,92,101),aperto=nivelMemoria(m)>0,ns0=faixa(c.sessoes,4,7,13),ns=aperto?ns0:ns0===3?2:ns0?1:0;
   const nd=Math.max(s.saude!=='Healthy'?3:0,livre<5?3:livre<12?2:livre<20?1:0,s.lixoGB>=15?1:0);
-  const gasta=b.saude?(b.saude<50?2:b.saude<80?1:0):0,sabeB=Y.bateria===cienteB(b);const nb=Math.max(sabeB?0:gasta,!b.tomada&&b.carga<10?3:!b.tomada&&b.carga<20?2:0);
+  const gasta=b.saude?(b.saude<50?2:b.saude<80?1:0):0,sabeB=Y.bateria===cienteB(b);const nb=Math.max(sabeB?0:gasta,b.tomada?0:b.carga<10?3:b.carga<20?2:b.carga<=25?1:0);
   const nq=w.quedas.length>=3?3:w.quedas.length===2||(dias!==null&&dias<3)?2:dias!==null&&dias<14?1:0,sabeW=nq===1&&Y.windows===ult;const nw=Math.max(sabeW?0:nq,w.reparando&&!b.tomada?2:w.reparando||w.esperaReiniciar||w.diasLigado>10||abre.length?1:0);
   const ncal=Math.max(faixa(g,60,70,80),lim<70?2:lim<90?1:0),ni=i.ms==null?3:Math.max(faixa(i.ms,90,220,1e9),i.sinal==null?0:i.sinal<30?2:i.sinal<55?1:0);
   const np=!x.antivirus?3:Math.max(x.vacinaDias>7?2:x.vacinaDias>3?1:0,x.varreduraDias>14||!x.restauracao?1:0);
@@ -40,10 +40,10 @@ function avaliar(d,agora=Date.now(),E={}){
   const caixa=cx&&cx.queda===ult&&cx.antes?[['Logo antes da queda',`Às ${relogio(cx.antes.t)}, ${gb(cx.antes.m[0])} em uso. Abertos: ${cx.antes.a.slice(0,3).map(a=>a[0]+' ('+mb(a[1])+')').join(', ')}`]]:[];
   return [
     {id:'memoria',nome:'Memória',valor:m.reservadoGB,num:`${n1(m.reservadoGB)} de ${Math.round(m.totalGB)} GB`,n:nm,
-      frase:['Sobra espaço para abrir mais coisa.',m.reservadoGB>=m.totalGB?'A memória encheu e ele começou a usar o disco como apoio.':'A memória está enchendo.','A memória passou bastante do tamanho dela. É daí que vem a lentidão.','A memória chegou no ponto de 22 de dezembro. Ele pode travar ou cair.'][nm],
-      faca:esq?'Ficou navegador de teste aberto sem ninguém usar. Feche ele primeiro.':nm?`Feche o que não estiver usando. ${m.apps[0].nome} é o que mais alivia.`:'',
+      frase:['Sobra espaço para abrir mais coisa.',m.reservadoGB>=m.totalGB?'A memória encheu e ele começou a usar o disco como apoio.':inc.length?`O ${inc[0].nome} está usando quase o dobro do normal dele.`:esq?'Tem navegador de teste ocupando memória à toa.':'A memória está enchendo.','A memória passou bastante do tamanho dela. É daí que vem a lentidão.','A memória chegou no ponto de 22 de dezembro. Ele pode travar ou cair.'][nm],
+      faca:esq?'Ficou navegador de teste aberto sem ninguém usar. Feche ele primeiro.':nm?inc.length?`Fechar e abrir de novo o ${inc[0].nome} costuma resolver.`:`Feche o que não estiver usando. ${m.apps[0].nome} é o que mais alivia.`:'',
       acoes:[...(esq?[{id:'testes',rotulo:'Fechar testes esquecidos',detalhe:`${te.n===1?'Um aberto':te.n+' abertos'} há ${te.minutos} minutos. Só fecha navegador de teste sem janela.`,forte:1,auto:1}]:[]),...(fd.length?[{id:'fundo',rotulo:'Fechar o que está escondido',detalhe:`${lista(fd)}: aberto sem janela nenhuma, só ocupando memória.`,forte:1,auto:nm>0}]:[]),...fecha,...(nm&&par.length?[sess(par,c)]:[]),...(nm&&!fecha.length&&!fd.length&&!par.length&&!esq?[{id:'reiniciar',rotulo:'Reiniciar',detalhe:REINI,forte:1}]:[])],
-      fatos:[['Em uso',`${gb(m.reservadoGB)}, para ${gb(m.totalGB)} de memória`],['Livre agora',gb(m.livreGB)],['Quem mais ocupa',m.apps.slice(0,3).map(a=>`${a.nome} (${mb(a.mb)})`).join(', ')],['Peça','Dois pentes de 8 GB trabalhando juntos, a 2667']],
+      fatos:[['Em uso',`${gb(m.reservadoGB)}, para ${gb(m.totalGB)} de memória`],['Livre agora',gb(m.livreGB)],...inc.map(k=>['Fora do normal',`${k.nome} com ${mb(k.mb)}; o normal dele é ${mb(k.normal)}`]),['Quem mais ocupa',m.apps.slice(0,3).map(a=>`${a.nome} (${mb(a.mb)})`).join(', ')],['Peça','Dois pentes de 8 GB trabalhando juntos, a 2667']],
       escala:['Até 16 GB em uso','De 16 a 20 GB','De 20 a 23 GB','Acima de 23 GB, como em 22/12'],
       oque:'A memória é a mesa de trabalho: tudo que está aberto fica em cima dela. Quando enche, ele guarda coisa na gaveta, que é o disco, e fica lento. Cada prédio é um programa.'},
     {id:'processador',nome:'Processador',num:p.uso+'%',n:nc,
@@ -54,11 +54,11 @@ function avaliar(d,agora=Date.now(),E={}){
       escala:['Até 75%','De 75 a 92%','Acima de 92%','Ele sozinho não chega aqui'],
       oque:'É quem faz as contas. O trânsito das ruas mostra o quanto ele trabalha. Ficar alto por um minuto é normal; alto o tempo todo é que cansa.'},
     {id:'claude',nome:'Claude',num:plural(c.sessoes,'sessão','sessões'),n:ns,
-      frase:['Quantidade boa de sessões abertas.','Já tem bastante sessão aberta.','Tem sessão demais aberta.','Chegou no número de 22 de dezembro.'][ns],
+      frase:['Quantidade boa de sessões abertas.','Já tem bastante sessão aberta.','Tem sessão demais aberta.','Muita sessão aberta e a memória já apertou, como em 22 de dezembro.'][ns],
       faca:ns?'Feche as que já terminou e fique com 2 ou 3.':'',
-      acoes:ns||par.length?[sess(par,c)]:[],
-      fatos:[['Abertas agora',plural(c.sessoes,'sessão','sessões')],['Paradas há mais de 30 minutos',par.length?String(par.length):'Nenhuma'],['Ocupam',mb(c.mb)+', contando o aplicativo']],
-      escala:['Até 3 sessões','De 4 a 6','De 7 a 12','13 ou mais, como em 22/12'],
+      acoes:[...(ns||par.length?[sess(par,c)]:[]),solo?{id:'sozinho:nao',rotulo:'Parar de encerrar sozinho',detalhe:'',aj:1}:{id:'sozinho:sim',rotulo:'Encerrar paradas sozinho',detalhe:'',aj:1}],
+      fatos:[['Abertas agora',plural(c.sessoes,'sessão','sessões')],['Paradas há mais de 30 minutos',par.length?String(par.length):'Nenhuma'],['Ocupam',mb(c.mb)+', contando o aplicativo'],['Encerra sozinho',solo?'As paradas há mais de 2 horas':'Desligado']],
+      escala:['Até 3 sessões','De 4 a 12, com a memória folgada','13 ou mais; ou 7, com a memória apertada','13 ou mais, com a memória apertada, como em 22/12'],
       oque:'Cada conversa aberta é um programa ligado, mesmo sem ninguém escrever. Parada, segura perto de 400 MB. Cada antena é uma sessão.'},
     {id:'disco',nome:'Disco',num:s.livreGB+' GB livres',n:nd,
       frase:s.saude!=='Healthy'?'O disco avisou que tem defeito. Copie teus arquivos hoje.':['Tem bastante espaço e está saudável.',livre<20?'O espaço está ficando curto.':'Juntou arquivo temporário demais.','O espaço está quase no fim.','O disco encheu. O Windows pode parar de funcionar direito.'][nd],
@@ -68,11 +68,11 @@ function avaliar(d,agora=Date.now(),E={}){
       escala:['Mais de 20% livre','De 12 a 20% livre, ou 15 GB de temporários','De 5 a 12% livre','Menos de 5% livre, ou com defeito'],
       oque:'É o armário: guarda tudo mesmo desligado. Só deixa lento quando está quase cheio. Galpão aceso é espaço ocupado.'},
     {id:'bateria',nome:'Bateria',num:b.carga+'%'+(b.tomada?', na tomada':''),n:nb,
-      acoes:[...(!b.tomada&&(b.brilho??100)>40?[{id:'economizar',rotulo:'Economizar bateria',detalhe:'',auto:b.carga<20}]:[]),...(b.tomada&&b.brilho!=null&&b.brilho<=40?[{id:'brilho',rotulo:'Voltar o brilho',detalhe:'',auto:1}]:[]),...(gasta&&!sabeB?[{id:'ciente:bateria',rotulo:'Já sei do desgaste',detalhe:'Isso nenhum botão conserta, só trocar a bateria. Sai do amarelo e volta se ela perder mais uns 5%.',forte:1}]:[])],
-      frase:!b.tomada&&b.carga<20?'Está acabando. Ligue na tomada.':sabeB&&!nb?'Gasta, como você já sabe, e firme.':nb>1?'Ela já está bem gasta.':nb?'Funciona bem, só dura menos do que quando era nova.':'Está inteira.',
+      acoes:[...(!b.tomada&&((b.brilho??100)>40||b.carga<=25)?[{id:'economizar',rotulo:'Economizar bateria',detalhe:'',auto:b.carga<=25}]:[]),...(b.tomada&&b.brilho!=null&&b.brilho<=40?[{id:'brilho',rotulo:'Voltar o brilho',detalhe:'',auto:1}]:[]),...(gasta&&!sabeB?[{id:'ciente:bateria',rotulo:'Já sei do desgaste',detalhe:'Isso nenhum botão conserta, só trocar a bateria. Sai do amarelo e volta se ela perder mais uns 5%.',forte:1}]:[])],
+      frase:!b.tomada&&b.carga<=25?'Está acabando. Ligue na tomada.':sabeB&&!nb?'Gasta, como você já sabe, e firme.':nb>1?'Ela já está bem gasta.':nb?'Funciona bem, só dura menos do que quando era nova.':'Está inteira.',
       faca:!b.tomada?'Em trabalho pesado, use na tomada: é lá que ele rende tudo.':'',
       fatos:[['Carga',b.carga+'%, '+(b.tomada?'na tomada':'fora da tomada')],...(b.saude?[['Cheia, ela guarda',b.saude+'% do que guardava nova']]:[])],
-      escala:['Guarda mais de 80% da original','De 50 a 80%','Menos de 50%, ou carga abaixo de 20%','Carga abaixo de 10% fora da tomada'],
+      escala:['Guarda mais de 80% da original','De 50 a 80%, ou carga em 25% fora da tomada','Menos de 50%, ou carga abaixo de 20%','Carga abaixo de 10% fora da tomada'],
       oque:'O desgaste é normal e não volta. Calor e chegar sempre a 0% aceleram. A parte riscada do desenho é o que ela já perdeu.'},
     {id:'windows',nome:'Windows',num:w.reparando?'Em reparo':ult?'Queda '+curta(ult):'Sem quedas',n:nw,
       frase:w.reparando?(b.tomada?'Está em reparo. Não reinicie agora.':'Está em reparo e fora da tomada. Ligue e não reinicie.'):w.quedas.length>=3?'Ele está caindo toda hora. Pode ser defeito em peça.':w.quedas.length===2?'Caiu duas vezes em um mês. Vale investigar.':dias!==null&&dias<3?'Ele desligou sozinho faz pouco tempo.':w.esperaReiniciar?'Tem atualização esperando você reiniciar.':abre.length?'Tem programa novo abrindo sozinho.':w.diasLigado>10?'Está ligado há tempo demais sem reiniciar.':dias!==null&&dias<14?'Está firme desde a última queda. Sigo de olho.':'Firme e estável.',
@@ -110,7 +110,7 @@ function plano(Z,noPC=true){const v=new Set();return Z.flatMap(z=>z.acoes||[]).f
 const SEMPRE=[{id:'segurar',rotulo:'Segurar o trabalho de fundo',detalhe:''},{id:'rede',rotulo:'Reconectar o Wi-Fi',detalhe:'A internet cai por uns 10 segundos e volta. Chamada ou envio no meio pode falhar.',forte:1},{id:'area',rotulo:'Destravar a barra do Windows',detalhe:'Reinicia a barra e a área de trabalho. As pastas abertas fecham; os programas não.',forte:1},{id:'varredura',rotulo:'Varrer agora',detalhe:''},{id:'reparar',rotulo:'Reparar o Windows',detalhe:'Confere os arquivos do Windows e troca os estragados. Pode passar de meia hora e precisa da tomada. O Windows vai pedir o teu sim.',forte:1,pc:1},{id:'reiniciar',rotulo:'Reiniciar',detalhe:REINI,forte:1},{id:'cancelar',rotulo:'Cancelar reinício',detalhe:''}];
 // estado do notebook inteiro. Internet e bateria incomodam, mas não são motivo de faxina
 function geral(d,Z,agora=Date.now()){const peso=z=>/internet|bateria/.test(z.id)?Math.min(1,z.n):z.n,pior=[...Z].sort((a,b)=>peso(b)-peso(a))[0],n=peso(pior),m=d.memoria,w=d.windows,ult=w.quedas[0];
-  const sinais=[[m.reservadoGB/m.totalGB>=1.25,'memória muito acima do tamanho dela'],[d.claude.sessoes>=7,'sessões demais do Claude'],[d.disco.lixoGB>=15,'muito arquivo temporário'],[w.diasLigado>10,'muitos dias sem reiniciar'],[ult&&agora-new Date(ult)<3*864e5,'queda recente'],[d.testes&&d.testes.n&&d.testes.minutos>20,'testes esquecidos abertos']].filter(x=>x[0]).map(x=>x[1]);
+  const sinais=[[m.reservadoGB/m.totalGB>=1.25,'memória muito acima do tamanho dela'],[Z.find(z=>z.id==='claude').n>1,'sessões demais do Claude'],[d.disco.lixoGB>=15,'muito arquivo temporário'],[w.diasLigado>10,'muitos dias sem reiniciar'],[ult&&agora-new Date(ult)<3*864e5,'queda recente'],[d.testes&&d.testes.n&&d.testes.minutos>20,'testes esquecidos abertos']].filter(x=>x[0]).map(x=>x[1]);
   const faxina=nivelMemoria(m)===3||sinais.length>=3,N=faxina?3:n,quem=N?Z.filter(z=>N===1?z.n>0:peso(z)>=2).sort((a,b)=>b.n-a.n).map(z=>z.nome):[];
   return {n:N,faxina,sinais,titulo:faxina?'Hora da faxina':['Tudo normal','Atenção','Ruim','Péssimo'][N],quem:lista(quem)}}
 if(typeof module!=='undefined')module.exports={COMO,plano,SEMPRE,cienteB,avaliar,geral,nivelMemoria,NIVEL,SENTIDO,DIA_RUIM};
