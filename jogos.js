@@ -63,6 +63,8 @@ const depoisDeJogar=u=>{if(!u)return [];const r=[];
  if(u.video>=90)r.push(`O vídeo ficou no limite (${u.video}%). Baixar a resolução ajuda.`);
  if(u.disco>=90)r.push('O disco ficou ocupado. Algo estava baixando ou o antivírus varrendo.');
  if(u.livre!=null&&u.livre<1.5)r.push(`A memória livre chegou a ${String(u.livre).replace('.',',')} GB. Reinicie antes e feche o Claude.`);
+ if(u.outros>=2)r.push(`Chrome, Claude e Steam ocuparam ${String(u.outros).replace('.',',')} GB durante o jogo. Feche e não abra de novo até acabar.`);
+ if(u.rede>=5)r.push(`O Wi-Fi engasgou em ${u.rede}% do tempo. Chegue perto do roteador ou use cabo.`);
  if(u.cpu>=85)r.push(`O processador ficou em ${u.cpu}% na média. Baixar mais a imagem não ajuda.`);return r};
 const jogoDe=e=>JOGOS[e.jogo];
 const ajustes=j=>[...PC.filter(a=>JOGOS[j].pc[a.id]!==null).map(a=>({...a,...JOGOS[j].pc[a.id],g:'pc'})),...JOGOS[j].ajustes.map(a=>({...a,g:'jogo'}))];
