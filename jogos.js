@@ -59,7 +59,9 @@ const antesDeJogar=d=>{const r=[],gb=(d.memoria.telaMB||0)/1024,dias=Math.floor(
  return r};
 // depois da partida: o que limitou, com o número
 const depoisDeJogar=u=>{if(!u)return [];const r=[];
- if(u.mhz&&u.mhz<1500)r.push(`O processador caiu para ${(u.mhz/1000).toFixed(1).replace('.',',')} GHz. É sinal de calor: jogue com o notebook numa mesa, com o ar livre embaixo.`);
+ if(u.mhz&&u.mhz<1600)r.push(`O processador andou a ${(u.mhz/1000).toFixed(1).replace('.',',')} GHz na maior parte do tempo. Calor ou falta de energia: mesa dura e tomada.`);
+ if(u.video>=90)r.push(`O vídeo ficou no limite (${u.video}%). Baixar a resolução ajuda.`);
+ if(u.disco>=90)r.push('O disco ficou ocupado. Algo estava baixando ou o antivírus varrendo.');
  if(u.livre!=null&&u.livre<1.5)r.push(`A memória livre chegou a ${String(u.livre).replace('.',',')} GB. Reinicie antes e feche o Claude.`);
  if(u.cpu>=85)r.push(`O processador ficou em ${u.cpu}% na média. Baixar mais a imagem não ajuda.`);return r};
 const jogoDe=e=>JOGOS[e.jogo];
